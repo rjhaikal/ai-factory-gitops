@@ -1,8 +1,5 @@
 # GPUs per node for each simulated GPU type.
 # A node gets its GPUs from the label run.ai/simulated-gpu-node-pool=<name>.
-# All pools use the "gpu:" format. Do not mix it with the old flat format
-# (gpuProduct, gpuCount, gpuMemory): once one pool uses "gpu:", pools in the
-# old format get no GPUs.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -15,45 +12,14 @@ spec:
         topology:
           nodePools:
             a100:
-              gpu:
-                backend: fake
-                overrides:
-                  device_count: 8
-                  device_defaults:
-                    name: NVIDIA-A100-SXM4-80GB
-                    memory:
-                      total_bytes: 85899345920 # 81920 MiB
+              gpuProduct: NVIDIA-A100-SXM4-80GB
+              gpuMemory: 81920
+              gpuCount: 8
             h100:
-              gpu:
-                backend: fake
-                overrides:
-                  device_count: 4
-                  device_defaults:
-                    name: NVIDIA-H100-80GB-HBM3
-                    memory:
-                      total_bytes: 85899345920 # 81920 MiB
+              gpuProduct: NVIDIA-H100-80GB-HBM3
+              gpuMemory: 81920
+              gpuCount: 4
             l40s:
-              gpu:
-                backend: fake
-                overrides:
-                  device_count: 4
-                  device_defaults:
-                    name: NVIDIA-L40S
-                    memory:
-                      total_bytes: 48305799168 # 46068 MiB
-            # Real worker with NVIDIA's mock NVML library. The real NVIDIA device
-            # plugin finds 8 GPUs of the a100 profile there.
-            mock-a100:
-              gpu:
-                backend: mock
-                profile: a100
-            # Imitation: a KWOK node that only advertises MIG resource names.
-            # No MIG Manager, no MIG mode. It shows the scheduling effect only.
-            mig-imitation:
-              gpu:
-                backend: fake
-                overrides:
-                  device_count: 0
-              resources:
-                - nvidia.com/mig-1g.10gb: 7
-                - nvidia.com/mig-3g.40gb: 2
+              gpuProduct: NVIDIA-L40S
+              gpuMemory: 46068
+              gpuCount: 4
