@@ -1,0 +1,123 @@
+# KAI queues. Only leaf queues take workloads; a pod picks one with the label
+# kai.scheduler/queue: <name>. GPU quota and limit are whole GPUs, -1 means no limit.
+# Parents are in wave 2 and children in wave 3, so Argo CD deletes children first:
+# KAI refuses to delete a queue that still has children.
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: ai-factory
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true # the CRD comes from KAI, in cluster-core
+spec:
+  displayName: AI Factory (parent)
+  resources:
+    cpu:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    memory:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    gpu:
+      quota: 16
+      overQuotaWeight: 1
+      limit: 24
+---
+# Guaranteed 8 GPUs, may borrow idle ones up to 16.
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: team-research
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true # the CRD comes from KAI, in cluster-core
+spec:
+  displayName: Research team
+  parentQueue: ai-factory
+  resources:
+    cpu:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    memory:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    gpu:
+      quota: 8
+      overQuotaWeight: 1
+      limit: 16
+---
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: team-prod
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true # the CRD comes from KAI, in cluster-core
+spec:
+  displayName: Prod team
+  parentQueue: ai-factory
+  resources:
+    cpu:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    memory:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    gpu:
+      quota: 8
+      overQuotaWeight: 1
+      limit: 16
+---
+# The gang queues may use the whole fleet. Its size is set per environment.
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: gang-parent
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true # the CRD comes from KAI, in cluster-core
+spec:
+  displayName: Gang demo (parent)
+  resources:
+    cpu:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    memory:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    gpu:
+      quota: PATCH_ME
+      overQuotaWeight: 1
+      limit: PATCH_ME
+---
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: gang-demo
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true # the CRD comes from KAI, in cluster-core
+spec:
+  displayName: Gang demo (leaf)
+  parentQueue: gang-parent
+  resources:
+    cpu:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    memory:
+      quota: -1
+      overQuotaWeight: 1
+      limit: -1
+    gpu:
+      quota: PATCH_ME
+      overQuotaWeight: 1
+      limit: -1

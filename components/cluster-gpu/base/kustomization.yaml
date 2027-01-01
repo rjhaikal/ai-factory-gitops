@@ -3,3 +3,5 @@ kind: Kustomization
 resources:
   # Simulated GPU nodes. KWOK and fake-gpu-operator (in cluster-core) bring them to life.
   - fake-gpu-fleet/nodes.yaml
+  # Queues for KAI Scheduler (the operator is in cluster-core): who may use how many GPUs.
+  - kai-queues/queues.yaml
