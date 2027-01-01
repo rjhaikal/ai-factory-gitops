@@ -6,3 +6,4 @@ resources:
   - argocd.yaml
   - cluster-core.yaml
   - cluster-traffic.yaml
+  - cluster-gpu.yaml

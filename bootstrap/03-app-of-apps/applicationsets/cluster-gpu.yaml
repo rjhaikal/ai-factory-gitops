@@ -1,0 +1,46 @@
+# Creates the Application "cluster-gpu" for this cluster. The label "env" of the cluster
+# (see README, "Tell Argo CD the environment") picks the overlay.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: cluster-gpu
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - clusters:
+        selector:
+          matchExpressions:
+            - key: env
+              operator: Exists
+  template:
+    metadata:
+      name: cluster-gpu
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/rjhaikal/ai-factory-gitops.git # CHANGE ME
+        targetRevision: main
+        path: components/cluster-gpu/overlays/{{ index .metadata.labels "env" }}
+      destination:
+        server: "{{ .server }}"
+        namespace: argocd
+      # People cordon, drain and taint the simulated nodes by hand, to practise.
+      # Argo CD ignores these two fields, both when it compares and when it syncs.
+      ignoreDifferences:
+        - kind: Node
+          jsonPointers:
+            - /spec/taints
+            - /spec/unschedulable
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - ServerSideApply=true
+          - RespectIgnoreDifferences=true
+        # The simulated nodes need KWOK and fake-gpu-operator from cluster-core.
+        retry:
+          limit: 10

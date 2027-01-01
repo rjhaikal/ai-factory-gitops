@@ -1,0 +1,8 @@
+# GPU product of the l40s nodes. The target in kustomization.yaml picks them, so the name
+# below is not used.
+apiVersion: v1
+kind: Node
+metadata:
+  name: l40s-nodes
+  labels:
+    nvidia.com/gpu.product: NVIDIA-L40S
