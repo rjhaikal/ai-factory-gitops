@@ -4,6 +4,7 @@ resources:
   - argocd.yaml
   - cert-manager.yaml
   - gpu-operator.yaml
+  - kai-scheduler.yaml
   - metallb-system.yaml
   - openebs.yaml
   - traefik.yaml

@@ -1,0 +1,41 @@
+# KAI Scheduler: queues, quota, borrowing, reclaim and gang scheduling for GPU pods.
+# It schedules only pods with schedulerName: kai-scheduler. Other pods keep their scheduler.
+# GitOps mode from the upstream guide: kai-config is a normal resource, not a Helm hook.
+# Source: https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.22.0/docs/gitops/README.md
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kai-scheduler
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/kai-scheduler/kai-scheduler
+    chart: kai-scheduler
+    targetRevision: v0.22.0
+    helm:
+      releaseName: kai-scheduler
+      valuesObject:
+        kaiConfigDeployer:
+          enabled: false
+        kaiConfig:
+          render: true
+        # No Kueue in this cluster, so the migration hook has nothing to copy.
+        topologyMigration:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kai-scheduler
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true # the Config CRD is about 826 KB
+    # The first sync can fail once, while the Config CRD is not ready yet.
+    retry:
+      limit: 5

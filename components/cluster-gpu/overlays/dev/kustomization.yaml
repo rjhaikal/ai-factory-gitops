@@ -17,3 +17,6 @@ patches:
     target:
       kind: Node
       labelSelector: gpu-pool=l40s
+  # Size of the fleet, for the gang queues.
+  - path: patches/kai-queues/gang-parent.yaml
+  - path: patches/kai-queues/gang-demo.yaml

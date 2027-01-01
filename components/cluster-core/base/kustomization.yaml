@@ -17,3 +17,5 @@ resources:
   # Simulated GPU nodes
   - kwok/application.yaml
   - fake-gpu-operator/application.yaml
+  # GPU scheduling. Its queues are in cluster-gpu.
+  - kai-scheduler/application.yaml

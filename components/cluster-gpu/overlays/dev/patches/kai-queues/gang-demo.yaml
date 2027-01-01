@@ -1,0 +1,9 @@
+# All GPUs of the dev fleet: a100 2 x 8, h100 2 x 4, l40s 2 x 4 = 32.
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: gang-demo
+spec:
+  resources:
+    gpu:
+      quota: 32 # CHANGE ME: total GPUs of your fleet

@@ -9,9 +9,9 @@ A GitOps starter for a GPU platform on Kubernetes. Argo CD installs everything i
 | Network | Cilium: pod network, kube-proxy replacement, network policies, Hubble | Helm, by you |
 | `namespaces` | Every namespace of the platform | Argo CD |
 | `argocd` | Argo CD, which also manages itself | Argo CD |
-| `cluster-core` | **Every operator:** cert-manager, metrics-server, MetalLB, Traefik, OpenEBS LVM and NFS storage, KWOK, fake-gpu-operator | Argo CD |
+| `cluster-core` | **Every operator:** cert-manager, metrics-server, MetalLB, Traefik, OpenEBS LVM and NFS storage, KWOK, fake-gpu-operator, KAI Scheduler | Argo CD |
 | `cluster-traffic` | **Traffic rules only, no programs:** IP addresses, gateway, HTTPS certificate, and one route per hostname | Argo CD |
-| `cluster-gpu` | GPU workloads' side of the platform: six simulated GPU nodes (two each of A100, H100 and L40S, 32 GPUs) | Argo CD |
+| `cluster-gpu` | **GPU resources and policy, no programs:** six simulated GPU nodes (two each of A100, H100 and L40S, 32 GPUs) and the KAI queues | Argo CD |
 
 > The GPU nodes are **simulated** with KWOK and fake-gpu-operator, so you can practise GPU scheduling without a GPU. Do you have real GPU nodes? Remove those two folders and add the NVIDIA GPU Operator.
 
@@ -24,7 +24,7 @@ root                          the same in every cluster
      ├─ argocd            ->  components/argocd/overlays/<env>
      ├─ cluster-core      ->  components/cluster-core/overlays/<env>
      │   ├─ cert-manager, metrics-server, metallb, traefik
-     │   └─ openebs-lvm, csi-driver-nfs, kwok, fake-gpu-operator
+     │   └─ openebs-lvm, csi-driver-nfs, kwok, fake-gpu-operator, kai-scheduler
      ├─ cluster-traffic   ->  components/cluster-traffic/overlays/<env>
      └─ cluster-gpu       ->  components/cluster-gpu/overlays/<env>
 ```
@@ -109,6 +109,7 @@ grep -rn 'CHANGE ME' bootstrap components
 | Hostnames of Hubble and the Traefik dashboard | `components/cluster-traffic/overlays/dev/patches/routes/dashboards.yaml` | `hubble.example.com` |
 | NFS server and folder | `components/cluster-core/overlays/dev/patches/storage-classes/nfs-shared.yaml` | `nfs.example.com` |
 | LVM volume group | `components/cluster-core/overlays/dev/patches/storage-classes/local-lvm.yaml` | `vg-local` |
+| Total GPUs, for the gang queues | `components/cluster-gpu/overlays/dev/patches/kai-queues/` | `32` |
 | GPU types of the simulated nodes | `components/cluster-core/overlays/dev/patches/fake-gpu-operator/gpu-types.yaml`, and the same product names in `components/cluster-gpu/overlays/dev/patches/fake-gpu-fleet/` | `NVIDIA-A100-SXM4-80GB` |
 
 Check that it renders, then commit and push to `main`:
@@ -237,6 +238,20 @@ kubectl get nodes -l type=kwok -o custom-columns='NAME:.metadata.name,GPU:.statu
 ```
 
 You can `cordon`, `drain` and `taint` them to practise: Argo CD ignores those two fields. It reverts any other change, such as a label.
+
+## GPU queues
+
+KAI Scheduler schedules only pods that name it, and puts each one in a queue:
+
+```yaml
+metadata:
+  labels:
+    kai.scheduler/queue: team-research
+spec:
+  schedulerName: kai-scheduler
+```
+
+The queues are in `components/cluster-gpu/base/kai-queues/queues.yaml`. Each has a guaranteed GPU quota, may borrow idle GPUs up to its limit, and gets them back when the owner returns. Change them by pull request: Argo CD reverts changes made by hand.
 
 ## Tenants
 
