@@ -26,6 +26,18 @@ ipam:
 bpf:
   masquerade: true
 
+# Cilium also gives Services of type LoadBalancer their address (LB IPAM) and answers
+# ARP for it on the local network (L2 announcements, Beta in Cilium 1.20). The address
+# pool and the announcement policy are in components/cluster-traffic/load-balancer/cilium.
+# Both stay idle if you use MetalLB instead.
+l2announcements:
+  enabled: true
+# L2 announcements renew one lease per LoadBalancer Service. Requests per second per agent:
+# about (number of LoadBalancer Services) / 5s, plus the rest of Cilium. Raise these for many Services.
+k8sClientRateLimit:
+  qps: 20
+  burst: 40
+
 # A fixed outgoing address for selected pods, for example one per tenant.
 egressGateway:
   enabled: true

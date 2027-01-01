@@ -1,0 +1,15 @@
+# Which nodes answer ARP for LoadBalancer addresses, and on which interface.
+# One node at a time answers for each address. If it fails, another one takes over.
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: default
+spec:
+  # Workers only. The control plane nodes keep the API server address.
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  interfaces:
+    - PATCH_ME
+  loadBalancerIPs: true

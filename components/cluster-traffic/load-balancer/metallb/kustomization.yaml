@@ -1,0 +1,8 @@
+# Optional load balancer: MetalLB in layer 2 mode. Use it together with
+# components/cluster-core/load-balancer/metallb, instead of load-balancer/cilium.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - address-pool.yaml
+patches:
+  - path: gateway-ip.yaml

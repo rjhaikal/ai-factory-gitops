@@ -1,11 +1,10 @@
-# The public side of the gateway. MetalLB gives it the address that hostnames point to.
+# The public side of the gateway. The load balancer (components/cluster-traffic/load-balancer)
+# gives it the address that hostnames point to.
 apiVersion: v1
 kind: Service
 metadata:
   name: gateway
   namespace: traefik
-  annotations:
-    metallb.io/loadBalancerIPs: PATCH_ME
 spec:
   type: LoadBalancer
   selector:

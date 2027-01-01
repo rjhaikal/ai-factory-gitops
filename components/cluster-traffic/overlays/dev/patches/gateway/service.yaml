@@ -4,4 +4,4 @@ metadata:
   name: gateway
   namespace: traefik
   annotations:
-    metallb.io/loadBalancerIPs: 192.0.2.10 # CHANGE ME: one address from the MetalLB pool
+    lbipam.cilium.io/ips: 192.0.2.10 # CHANGE ME: one address from the pool

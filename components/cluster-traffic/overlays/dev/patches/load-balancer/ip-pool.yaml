@@ -1,0 +1,8 @@
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: default
+spec:
+  blocks:
+    - start: 192.0.2.10 # CHANGE ME: free addresses in the network of your nodes
+      stop: 192.0.2.50 # CHANGE ME

@@ -9,8 +9,8 @@ A GitOps starter for a GPU platform on Kubernetes. Argo CD installs everything i
 | Network | Cilium: pod network, kube-proxy replacement, network policies, Hubble | Helm, by you |
 | `namespaces` | Every namespace of the platform | Argo CD |
 | `argocd` | Argo CD, which also manages itself | Argo CD |
-| `cluster-core` | **Every operator:** cert-manager, metrics-server, MetalLB, Traefik, OpenEBS LVM and NFS storage, KWOK, fake-gpu-operator, KAI Scheduler | Argo CD |
-| `cluster-traffic` | **Traffic rules only, no programs:** IP addresses, gateway, HTTPS certificate, and one route per hostname | Argo CD |
+| `cluster-core` | **Every operator:** cert-manager, metrics-server, Traefik, OpenEBS LVM and NFS storage, KWOK, fake-gpu-operator, KAI Scheduler | Argo CD |
+| `cluster-traffic` | **Traffic rules only, no programs:** load balancer addresses, gateway, HTTPS certificate, and one route per hostname | Argo CD |
 | `cluster-gpu` | **GPU resources and policy, no programs:** six simulated GPU nodes (two each of A100, H100 and L40S, 32 GPUs) and the KAI queues | Argo CD |
 
 > The GPU nodes are **simulated** with KWOK and fake-gpu-operator, so you can practise GPU scheduling without a GPU. Do you have real GPU nodes? Remove those two folders and add the NVIDIA GPU Operator.
@@ -23,7 +23,7 @@ root                          the same in every cluster
      ├─ namespaces        ->  components/namespaces/overlays/<env>
      ├─ argocd            ->  components/argocd/overlays/<env>
      ├─ cluster-core      ->  components/cluster-core/overlays/<env>
-     │   ├─ cert-manager, metrics-server, metallb, traefik
+     │   ├─ cert-manager, metrics-server, traefik
      │   └─ openebs-lvm, csi-driver-nfs, kwok, fake-gpu-operator, kai-scheduler
      ├─ cluster-traffic   ->  components/cluster-traffic/overlays/<env>
      └─ cluster-gpu       ->  components/cluster-gpu/overlays/<env>
@@ -79,7 +79,7 @@ Two markers show where a value comes from:
 - All nodes in one layer 2 network. Otherwise set `routingMode: tunnel` in `bootstrap/00-cilium/values.yaml`.
 - For `local-lvm` volumes: an LVM volume group on every worker.
 - For `nfs-shared` volumes: an NFS server, and the NFS client package on every node.
-- Free IP addresses in the network of your nodes, for MetalLB.
+- Free IP addresses in the network of your nodes, for the load balancer.
 
 You do not need all of it. To leave something out, remove its line from `components/<component>/base/kustomization.yaml`, and its patches from the overlays.
 
@@ -102,7 +102,8 @@ grep -rn 'CHANGE ME' bootstrap components
 | Value | File | Example |
 |---|---|---|
 | Pod network | `bootstrap/00-cilium/values.yaml` | `10.64.0.0/13` |
-| IP addresses for MetalLB | `components/cluster-traffic/overlays/dev/patches/address-pool/address-pool.yaml` | `192.0.2.10-192.0.2.50` |
+| IP addresses for the load balancer | `components/cluster-traffic/overlays/dev/patches/load-balancer/ip-pool.yaml` | `192.0.2.10` to `192.0.2.50` |
+| Node interface in that network | `components/cluster-traffic/overlays/dev/patches/load-balancer/l2-announcement.yaml` | `^eth0$` |
 | IP address of the gateway | `components/cluster-traffic/overlays/dev/patches/gateway/service.yaml` | `192.0.2.10` |
 | Domain for the HTTPS certificate | `components/cluster-traffic/overlays/dev/patches/certificates/gateway.yaml` | `*.example.com` |
 | Hostname of Argo CD | `components/cluster-traffic/overlays/dev/patches/routes/argocd.yaml` | `argocd.example.com` |
@@ -130,6 +131,8 @@ helm upgrade --install cilium cilium/cilium --version 1.20.6 -n kube-system \
   --set k8sServiceHost=API_ADDRESS --set k8sServicePort=6443 --wait
 kubectl get nodes        # all Ready
 ```
+
+To change the Cilium values later, run the same `helm upgrade` again. Cilium does not restart its pods on a config change, so restart them after the upgrade: `kubectl -n kube-system rollout restart daemonset/cilium deployment/cilium-operator`.
 
 **Argo CD:**
 
@@ -202,7 +205,7 @@ Is your hostname public? Add a Let's Encrypt `ClusterIssuer` and use it in `comp
 | What | Command or page |
 |---|---|
 | Address of the gateway | `kubectl -n traefik get service gateway` |
-| Node that answers for that address | `kubectl -n metallb-system get servicel2statuses` |
+| Node that answers for that address | `kubectl -n kube-system get lease \| grep l2announce` (the holder answers ARP) |
 | Listeners and certificate | `kubectl -n traefik describe gateway main` |
 | Every hostname | `kubectl get httproute -A` |
 | Why a route does not work | `kubectl -n <namespace> describe httproute <name>`, under `Status` |
@@ -252,6 +255,23 @@ spec:
 ```
 
 The queues are in `components/cluster-gpu/base/kai-queues/queues.yaml`. Each has a guaranteed GPU quota, may borrow idle GPUs up to its limit, and gets them back when the owner returns. Change them by pull request: Argo CD reverts changes made by hand.
+
+## Load balancer: Cilium or MetalLB
+
+Services of type `LoadBalancer`, such as the gateway, need an address on the network of the nodes. Cilium does this by default: LB IPAM gives the address from a pool, and L2 announcements make one worker answer ARP for it. The folder `components/cluster-traffic/load-balancer/cilium` holds the pool and the announcement policy, and `bootstrap/00-cilium/values.yaml` turns the feature on. L2 announcements are Beta in Cilium 1.20.
+
+To use MetalLB instead, change two overlays of the same environment:
+
+```yaml
+# components/cluster-core/overlays/dev/kustomization.yaml
+components:
+  - ../../load-balancer/metallb
+# components/cluster-traffic/overlays/dev/kustomization.yaml
+components:
+  - ../../load-balancer/metallb   # instead of ../../load-balancer/cilium
+```
+
+Then patch the MetalLB pool and the gateway annotation `metallb.io/loadBalancerIPs` instead of the Cilium ones. Use one load balancer per environment: two of them would both try to give the gateway an address.
 
 ## Tenants
 

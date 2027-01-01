@@ -1,0 +1,9 @@
+# The addresses that Cilium may give to Services of type LoadBalancer.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: default
+spec:
+  blocks:
+    - start: PATCH_ME
+      stop: PATCH_ME
