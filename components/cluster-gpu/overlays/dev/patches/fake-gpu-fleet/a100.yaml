@@ -1,0 +1,8 @@
+# GPU product of the a100 nodes. The target in kustomization.yaml picks them, so the name
+# below is not used.
+apiVersion: v1
+kind: Node
+metadata:
+  name: a100-nodes
+  labels:
+    nvidia.com/gpu.product: NVIDIA-A100-SXM4-80GB

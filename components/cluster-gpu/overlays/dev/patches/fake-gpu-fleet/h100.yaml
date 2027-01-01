@@ -1,0 +1,8 @@
+# GPU product of the h100 nodes. The target in kustomization.yaml picks them, so the name
+# below is not used.
+apiVersion: v1
+kind: Node
+metadata:
+  name: h100-nodes
+  labels:
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3

@@ -11,6 +11,7 @@ A GitOps starter for a GPU platform on Kubernetes. Argo CD installs everything i
 | `argocd` | Argo CD, which also manages itself | Argo CD |
 | `cluster-core` | **Every operator:** cert-manager, metrics-server, MetalLB, Traefik, OpenEBS LVM and NFS storage, KWOK, fake-gpu-operator | Argo CD |
 | `cluster-traffic` | **Traffic rules only, no programs:** IP addresses, gateway, HTTPS certificate, and one route per hostname | Argo CD |
+| `cluster-gpu` | GPU workloads' side of the platform: six simulated GPU nodes (two each of A100, H100 and L40S, 32 GPUs) | Argo CD |
 
 > The GPU nodes are **simulated** with KWOK and fake-gpu-operator, so you can practise GPU scheduling without a GPU. Do you have real GPU nodes? Remove those two folders and add the NVIDIA GPU Operator.
 
@@ -24,12 +25,13 @@ root                          the same in every cluster
      ├─ cluster-core      ->  components/cluster-core/overlays/<env>
      │   ├─ cert-manager, metrics-server, metallb, traefik
      │   └─ openebs-lvm, csi-driver-nfs, kwok, fake-gpu-operator
-     └─ cluster-traffic   ->  components/cluster-traffic/overlays/<env>
+     ├─ cluster-traffic   ->  components/cluster-traffic/overlays/<env>
+     └─ cluster-gpu       ->  components/cluster-gpu/overlays/<env>
 ```
 
 - Every cluster runs its own Argo CD, and every Argo CD reads this same repository.
 - **The cluster's label `env` picks the overlays.** A cluster labelled `env=prod` installs `overlays/prod` of every component. Nothing in `bootstrap/` knows about environments.
-- The four components start together. A component that needs another one, such as `cluster-traffic` needing the operators of `cluster-core`, retries until they are ready.
+- The components start together. A component that needs another one, such as `cluster-traffic` needing the operators of `cluster-core`, retries until they are ready.
 - Inside `cluster-core`, operators install in order: each waits until the one before it is healthy.
 
 ## Folders
@@ -107,6 +109,7 @@ grep -rn 'CHANGE ME' bootstrap components
 | Hostnames of Hubble and the Traefik dashboard | `components/cluster-traffic/overlays/dev/patches/routes/dashboards.yaml` | `hubble.example.com` |
 | NFS server and folder | `components/cluster-core/overlays/dev/patches/storage-classes/nfs-shared.yaml` | `nfs.example.com` |
 | LVM volume group | `components/cluster-core/overlays/dev/patches/storage-classes/local-lvm.yaml` | `vg-local` |
+| GPU types of the simulated nodes | `components/cluster-core/overlays/dev/patches/fake-gpu-operator/gpu-types.yaml`, and the same product names in `components/cluster-gpu/overlays/dev/patches/fake-gpu-fleet/` | `NVIDIA-A100-SXM4-80GB` |
 
 Check that it renders, then commit and push to `main`:
 
@@ -223,6 +226,17 @@ Change a file, open a pull request, merge. Argo CD applies `main`, removes what 
 | **Upgrade Cilium** | Change `--version` in the install command and run it again. Read the Cilium upgrade notes first |
 
 Removing a whole component from `applicationsets/` only detaches it: what it installed keeps running. This protects your volumes from a mistake.
+
+## Simulated GPU nodes
+
+The nodes in `components/cluster-gpu/base/fake-gpu-fleet/nodes.yaml` exist only in the API: KWOK keeps them `Ready`, and fake-gpu-operator gives each one the GPUs of its pool. Pods land on them only if they tolerate the taint `kwok.x-k8s.io/node=fake:NoSchedule`, and their containers never really start.
+
+```bash
+kubectl get nodes -l type=kwok -L gpu-pool -L nvidia.com/gpu.product
+kubectl get nodes -l type=kwok -o custom-columns='NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+```
+
+You can `cordon`, `drain` and `taint` them to practise: Argo CD ignores those two fields. It reverts any other change, such as a label.
 
 ## Tenants
 
