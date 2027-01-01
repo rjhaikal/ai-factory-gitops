@@ -6,7 +6,6 @@ resources:
   - metrics-server/application.yaml
   # Traffic operators. Their settings are in cluster-traffic.
   - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml
-  - metallb/application.yaml
   - traefik-crds/application.yaml
   - traefik/application.yaml
   # Storage

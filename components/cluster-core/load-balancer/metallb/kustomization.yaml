@@ -1,0 +1,10 @@
+# Optional: MetalLB, for clusters that do not use Cilium for load balancing.
+# Add it to an overlay with:
+#   components:
+#     - ../../load-balancer/metallb
+# and use components/cluster-traffic/load-balancer/metallb in the same environment.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - namespace.yaml
+  - application.yaml

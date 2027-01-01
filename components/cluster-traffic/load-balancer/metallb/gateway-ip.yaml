@@ -1,0 +1,8 @@
+# Ask MetalLB for a fixed address for the gateway, so hostnames can point to it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: traefik
+  annotations:
+    metallb.io/loadBalancerIPs: PATCH_ME

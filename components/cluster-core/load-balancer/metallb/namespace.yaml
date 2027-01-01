@@ -2,6 +2,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: metallb-system
+  annotations:
+    # Deleting a namespace deletes everything in it, so Argo CD must never do that.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     # The MetalLB speaker needs the host network.
     pod-security.kubernetes.io/enforce: privileged

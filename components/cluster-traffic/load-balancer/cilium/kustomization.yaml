@@ -1,0 +1,10 @@
+# Default load balancer: Cilium gives LoadBalancer Services an address from a pool
+# and one node answers ARP for it. Needs l2announcements.enabled in bootstrap/00-cilium.
+# Use exactly one folder of load-balancer/ per environment.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ip-pool.yaml
+  - l2-announcement.yaml
+patches:
+  - path: gateway-ip.yaml
