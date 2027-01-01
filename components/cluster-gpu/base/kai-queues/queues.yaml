@@ -1,7 +1,8 @@
 # KAI queues. Only leaf queues take workloads; a pod picks one with the label
 # kai.scheduler/queue: <name>. GPU quota and limit are whole GPUs, -1 means no limit.
-# Parents are in wave 2 and children in wave 3, so Argo CD deletes children first:
-# KAI refuses to delete a queue that still has children.
+# Parents are in wave 2 and children in wave 3, so Argo CD deletes children first.
+# KAI v0.22 does not block deleting a parent that still has children: its queue webhook
+# checks only CREATE and UPDATE. This wave order is the only guard.
 apiVersion: scheduling.run.ai/v2
 kind: Queue
 metadata:
