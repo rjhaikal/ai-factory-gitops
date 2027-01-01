@@ -4,6 +4,5 @@ resources:
   - ../../base
 patches:
   - path: patches/fake-gpu-operator/gpu-types.yaml
-  - path: patches/fake-gpu-operator/gpu-sharing-lab.yaml
   - path: patches/storage-classes/local-lvm.yaml
   - path: patches/storage-classes/nfs-shared.yaml
