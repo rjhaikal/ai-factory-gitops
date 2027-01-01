@@ -104,7 +104,7 @@ grep -rn 'CHANGE ME' bootstrap components
 | IP address of the gateway | `components/cluster-traffic/overlays/dev/patches/gateway/service.yaml` | `192.0.2.10` |
 | Domain for the HTTPS certificate | `components/cluster-traffic/overlays/dev/patches/certificates/gateway.yaml` | `*.example.com` |
 | Hostname of Argo CD | `components/cluster-traffic/overlays/dev/patches/routes/argocd.yaml` | `argocd.example.com` |
-| Hostname of Hubble | `components/cluster-traffic/overlays/dev/patches/routes/hubble.yaml` | `hubble.example.com` |
+| Hostnames of Hubble and the Traefik dashboard | `components/cluster-traffic/overlays/dev/patches/routes/dashboards.yaml` | `hubble.example.com` |
 | NFS server and folder | `components/cluster-core/overlays/dev/patches/storage-classes/nfs-shared.yaml` | `nfs.example.com` |
 | LVM volume group | `components/cluster-core/overlays/dev/patches/storage-classes/local-lvm.yaml` | `vg-local` |
 
@@ -153,6 +153,13 @@ kubectl apply -k bootstrap/03-app-of-apps
 kubectl -n argocd get applications --watch      # all Synced and Healthy
 ```
 
+**Login for dashboards.** Hubble and the Traefik dashboard have no login of their own, so the gateway asks for this user and password:
+
+```bash
+kubectl -n traefik create secret generic dashboard-login --type=kubernetes.io/basic-auth \
+  --from-literal=username=admin --from-literal=password='CHOOSE_A_PASSWORD'
+```
+
 **Private repository?** Give Argo CD read access before the last command:
 
 ```bash
@@ -169,7 +176,7 @@ kubectl -n argocd label secret repo-creds argocd.argoproj.io/secret-type=reposit
 Point your hostnames at the gateway address, in your DNS or in `/etc/hosts`:
 
 ```
-192.0.2.10   argocd.example.com hubble.example.com
+192.0.2.10   argocd.example.com hubble.example.com traefik.example.com
 ```
 
 Open `https://argocd.example.com`. The user is `admin`. This prints the first password:
@@ -186,6 +193,20 @@ kubectl -n cert-manager get secret internal-ca -o jsonpath='{.data.ca\.crt}' | b
 
 Is your hostname public? Add a Let's Encrypt `ClusterIssuer` and use it in `components/cluster-traffic/base/certificates/gateway.yaml`.
 
+## See the traffic
+
+| What | Command or page |
+|---|---|
+| Address of the gateway | `kubectl -n traefik get service gateway` |
+| Node that answers for that address | `kubectl -n metallb-system get servicel2statuses` |
+| Listeners and certificate | `kubectl -n traefik describe gateway main` |
+| Every hostname | `kubectl get httproute -A` |
+| Why a route does not work | `kubectl -n <namespace> describe httproute <name>`, under `Status` |
+| Routers, services and errors inside Traefik | Traefik dashboard: `https://traefik.example.com/dashboard/` |
+| Traffic between pods | Hubble UI: `https://hubble.example.com` |
+
+This platform uses the Gateway API, so `kubectl get ingress` shows nothing.
+
 ## Daily work
 
 Change a file, open a pull request, merge. Argo CD applies `main`, removes what you deleted from Git, and reverts changes made by hand.
@@ -197,6 +218,7 @@ Change a file, open a pull request, merge. Argo CD applies `main`, removes what 
 | **Remove an operator** | Delete its line from `base/kustomization.yaml`, and its patches. Argo CD uninstalls it. Its CRDs can stay behind |
 | **Change a setting in one environment** | Add a patch in `overlays/<env>/patches/<name>/` |
 | **Add a hostname** | Add a route in `components/cluster-traffic/base/routes/`, and its hostname as a patch. The wildcard certificate already covers it |
+| **Put a login in front of a dashboard** | Add its route to `routes/dashboards.yaml` with the `login` filter. A Service in another namespace also needs a line in the ReferenceGrant |
 | **Add an environment** | Copy every `overlays/dev` folder to `overlays/<env>`, change the values, then bootstrap a cluster with the label `env=<env>` |
 | **Upgrade Cilium** | Change `--version` in the install command and run it again. Read the Cilium upgrade notes first |
 

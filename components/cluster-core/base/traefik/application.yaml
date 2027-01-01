@@ -15,7 +15,7 @@ spec:
     targetRevision: 43.4.0
     helm:
       releaseName: traefik
-      skipCrds: true # 25 kinds that are not used with the Gateway API
+      skipCrds: true # the traefik-crds Application installs them
       valuesObject:
         # Only the program. Its gateway, address and routes are in cluster-traffic.
         gateway:
@@ -24,15 +24,16 @@ spec:
           enabled: false
         service:
           enabled: false
-        # Use the Gateway API only, not Ingress or Traefik's own kinds.
+        # Routes come from the Gateway API, not from Ingress.
         providers:
           kubernetesGateway:
             enabled: true
             gatewayClass: traefik
           kubernetesIngress:
             enabled: false
+          # For Middleware, such as the login in front of dashboards.
           kubernetesCRD:
-            enabled: false
+            enabled: true
         ingressClass:
           enabled: false
         additionalArguments:
