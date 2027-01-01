@@ -1,0 +1,17 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: traefik-dashboard
+  namespace: traefik
+spec:
+  hostnames:
+    - traefik.example.com # CHANGE ME: hostname of the Traefik dashboard
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hubble
+  namespace: traefik
+spec:
+  hostnames:
+    - hubble.example.com # CHANGE ME: hostname of the Hubble UI

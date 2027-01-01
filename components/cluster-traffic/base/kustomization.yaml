@@ -7,6 +7,7 @@ resources:
   - gateway/gateway-class.yaml
   - gateway/gateway.yaml
   - gateway/service.yaml
+  - login/login.yaml
   - routes/https-redirect.yaml
   - routes/argocd.yaml
-  - routes/hubble.yaml
+  - routes/dashboards.yaml

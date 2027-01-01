@@ -1,0 +1,11 @@
+# A login page (HTTP basic auth) for dashboards that have no login of their own.
+# The user and password are in the Secret "dashboard-login", which you create by hand
+# (see README). Without that Secret, these dashboards answer with an error.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: login
+  namespace: traefik
+spec:
+  basicAuth:
+    secret: dashboard-login

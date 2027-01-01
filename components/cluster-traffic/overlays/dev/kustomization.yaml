@@ -7,4 +7,4 @@ patches:
   - path: patches/certificates/gateway.yaml
   - path: patches/gateway/service.yaml
   - path: patches/routes/argocd.yaml
-  - path: patches/routes/hubble.yaml
+  - path: patches/routes/dashboards.yaml
