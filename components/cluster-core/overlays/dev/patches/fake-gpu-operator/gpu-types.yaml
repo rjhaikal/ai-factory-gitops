@@ -1,0 +1,25 @@
+# GPUs per node for each simulated GPU type.
+# A node gets its GPUs from the label run.ai/simulated-gpu-node-pool=<name>.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fake-gpu-operator
+  namespace: argocd
+spec:
+  source:
+    helm:
+      valuesObject:
+        topology:
+          nodePools:
+            a100:
+              gpuProduct: NVIDIA-A100-SXM4-80GB
+              gpuMemory: 81920
+              gpuCount: 8
+            h100:
+              gpuProduct: NVIDIA-H100-80GB-HBM3
+              gpuMemory: 81920
+              gpuCount: 4
+            l40s:
+              gpuProduct: NVIDIA-L40S
+              gpuMemory: 46068
+              gpuCount: 4

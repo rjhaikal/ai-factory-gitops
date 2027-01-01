@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fake-gpu-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/run-ai/fake-gpu-operator
+    chart: fake-gpu-operator
+    targetRevision: 0.2.1
+    helm:
+      releaseName: gpu-operator
+      valuesObject:
+        # k3s already has a RuntimeClass named "nvidia". Set this to true on other clusters.
+        runtimeClass:
+          enabled: false
+        topology:
+          nodePools: {} # the GPU types come from the overlay
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gpu-operator
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

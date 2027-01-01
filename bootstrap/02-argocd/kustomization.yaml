@@ -1,0 +1,6 @@
+# The common Argo CD. After the bootstrap, Argo CD manages itself and applies the
+# overlay of its environment.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../components/argocd/base

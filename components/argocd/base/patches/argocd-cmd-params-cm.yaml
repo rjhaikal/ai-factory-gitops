@@ -1,0 +1,7 @@
+# HTTPS ends at the gateway, which sends plain HTTP to Argo CD inside the cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+data:
+  server.insecure: "true"

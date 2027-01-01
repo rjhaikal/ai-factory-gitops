@@ -1,0 +1,86 @@
+# Cilium, the network of the cluster. Helm installs it, not Argo CD, because Argo CD
+# needs a working pod network to start. The README shows the install and upgrade command.
+
+# Cilium replaces kube-proxy. It reaches the API server directly, through the values
+# k8sServiceHost and k8sServicePort, which you give on the command line.
+kubeProxyReplacement: true
+
+# Pods reach pods on other nodes through normal routes, without a tunnel.
+# This needs all nodes in one layer 2 network. Otherwise use: routingMode: tunnel
+routingMode: native
+autoDirectNodeRoutes: true
+ipv4NativeRoutingCIDR: 10.64.0.0/13 # CHANGE ME if it overlaps your node or Service network
+
+# Pod addresses come from pools. Give a namespace its own pool, for example one per
+# tenant, with the annotation ipam.cilium.io/ip-pool=<pool name>.
+ipam:
+  mode: multi-pool
+  operator:
+    autoCreateCiliumPodIPPools:
+      default:
+        ipv4:
+          cidrs:
+            - 10.68.0.0/16 # CHANGE ME with ipv4NativeRoutingCIDR; must be inside it
+          maskSize: 24 # 254 pods per node
+
+bpf:
+  masquerade: true
+
+# A fixed outgoing address for selected pods, for example one per tenant.
+egressGateway:
+  enabled: true
+
+# Needed by KubeVirt virtual machines.
+socketLB:
+  hostNamespaceOnly: true
+
+hubble:
+  relay:
+    enabled: true
+  ui:
+    enabled: true
+
+# The agent needs a real kernel, so it must not run on simulated KWOK nodes.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: type
+              operator: NotIn
+              values:
+                - kwok
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            k8s-app: cilium
+
+# Envoy runs next to the agent, so it must skip simulated nodes too.
+envoy:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: cilium.io/no-schedule
+                operator: NotIn
+                values:
+                  - "true"
+              - key: type
+                operator: NotIn
+                values:
+                  - kwok
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              k8s-app: cilium
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              k8s-app: cilium-envoy

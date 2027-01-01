@@ -1,0 +1,6 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-lvm
+parameters:
+  volgroup: vg-local # CHANGE ME: LVM volume group that exists on every worker

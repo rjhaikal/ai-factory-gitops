@@ -1,0 +1,28 @@
+# KWOK keeps fake nodes alive. "stage-fast" makes pods on them Running at once.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kwok
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://kwok.sigs.k8s.io/charts
+      chart: kwok
+      targetRevision: 0.3.0 # KWOK v0.8.0
+    - repoURL: https://kwok.sigs.k8s.io/charts
+      chart: stage-fast
+      targetRevision: 0.3.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

@@ -1,0 +1,20 @@
+# The app of apps. It installs the ApplicationSets in applicationsets/,
+# which create one Application per component for this cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rjhaikal/ai-factory-gitops.git # CHANGE ME
+    targetRevision: main
+    path: bootstrap/03-app-of-apps/applicationsets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

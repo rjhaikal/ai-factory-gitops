@@ -1,0 +1,59 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: 43.4.0
+    helm:
+      releaseName: traefik
+      skipCrds: true # 25 kinds that are not used with the Gateway API
+      valuesObject:
+        # Only the program. Its gateway, address and routes are in cluster-traffic.
+        gateway:
+          enabled: false
+        gatewayClass:
+          enabled: false
+        service:
+          enabled: false
+        # Use the Gateway API only, not Ingress or Traefik's own kinds.
+        providers:
+          kubernetesGateway:
+            enabled: true
+            gatewayClass: traefik
+          kubernetesIngress:
+            enabled: false
+          kubernetesCRD:
+            enabled: false
+        ingressClass:
+          enabled: false
+        additionalArguments:
+          # The Service in cluster-traffic that holds the public address.
+          - --providers.kubernetesgateway.statusaddress.service.name=gateway
+          - --providers.kubernetesgateway.statusaddress.service.namespace=traefik
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        global:
+          checkNewVersion: false
+          sendAnonymousUsage: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

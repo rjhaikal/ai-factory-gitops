@@ -1,0 +1,39 @@
+# Creates the Application "argocd" for this cluster. The label "env" of the cluster
+# (see README, "Tell Argo CD the environment") picks the overlay.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - clusters:
+        selector:
+          matchExpressions:
+            - key: env
+              operator: Exists
+  template:
+    metadata:
+      name: argocd
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/rjhaikal/ai-factory-gitops.git # CHANGE ME
+        targetRevision: main
+        path: components/argocd/overlays/{{ index .metadata.labels "env" }}
+      destination:
+        server: "{{ .server }}"
+        namespace: argocd
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - ServerSideApply=true
+        # Components start together. One that needs another, such as cluster-traffic
+        # needing the operators of cluster-core, retries until they are ready.
+        retry:
+          limit: 10
