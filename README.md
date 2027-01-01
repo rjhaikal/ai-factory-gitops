@@ -11,7 +11,7 @@ A GitOps starter for a GPU platform on Kubernetes. Argo CD installs everything i
 | `argocd` | Argo CD, which also manages itself | Argo CD |
 | `cluster-core` | **Every operator:** cert-manager, metrics-server, MetalLB, Traefik, OpenEBS LVM and NFS storage, KWOK, fake-gpu-operator, KAI Scheduler | Argo CD |
 | `cluster-traffic` | **Traffic rules only, no programs:** IP addresses, gateway, HTTPS certificate, and one route per hostname | Argo CD |
-| `cluster-gpu` | **GPU resources and policy, no programs:** six simulated GPU nodes (two each of A100, H100 and L40S, 32 GPUs) and the KAI queues | Argo CD |
+| `cluster-gpu` | **GPU resources and policy, no programs:** six simulated GPU nodes (two each of A100, H100 and L40S, 32 GPUs), the KAI queues, and the GPU sharing configs | Argo CD |
 
 > The GPU nodes are **simulated** with KWOK and fake-gpu-operator, so you can practise GPU scheduling without a GPU. Do you have real GPU nodes? Remove those two folders and add the NVIDIA GPU Operator.
 
@@ -252,6 +252,21 @@ spec:
 ```
 
 The queues are in `components/cluster-gpu/base/kai-queues/queues.yaml`. Each has a guaranteed GPU quota, may borrow idle GPUs up to its limit, and gets them back when the owner returns. Change them by pull request: Argo CD reverts changes made by hand.
+
+## GPU sharing on a real worker
+
+`components/cluster-core/overlays/dev/patches/fake-gpu-operator/gpu-sharing-lab.yaml` turns on the real NVIDIA GPU Operator (a dependency of the fake-gpu-operator chart) for one real worker. On that worker, a mock NVML library pretends to be 8 A100 GPUs, so the real NVIDIA device plugin can practise time-slicing without a GPU. This patch is meant to be removed after the exercise.
+
+Put one worker into the mock pool, then pick a sharing config by its key in `components/cluster-gpu/base/gpu-sharing/gpu-sharing-config.yaml`:
+
+```bash
+kubectl label node <worker> run.ai/simulated-gpu-node-pool=mock-a100
+kubectl label node <worker> nvidia.com/device-plugin.config=ts-4   # 8 GPUs x 4 = 32
+```
+
+- The mock pool writes files on the worker's disk (`/var/lib/nvml-mock`, `/usr/local/nvidia/toolkit`) and the container toolkit restarts the k3s agent once. Use a worker you can clean up.
+- While the patch is on, the fake device plugin and the fake metrics exporter of fake-gpu-operator are off: the simulated nodes keep their GPUs but get no fake metrics.
+- MPS and MIG do not work on the mock library. The pool `mig-imitation` only advertises MIG resource names on a simulated node, to show their scheduling effect.
 
 ## Tenants
 
